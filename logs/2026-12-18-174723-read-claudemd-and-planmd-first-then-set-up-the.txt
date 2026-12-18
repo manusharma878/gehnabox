@@ -1,0 +1,549 @@
+ ▐▛███▛█   Claude Code v2.1.352
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\gehnabox\gehnabox
+
+⚠ Your login expires in 3 days · run /login to renew
+
+▎ Talk with Claude out loud · /voice call
+
+❯ Read CLAUDE.md and PLAN.md first, then set up the GehnaBox Supabase database  
+  schema and seed script for 25+ jewellery items (rings, necklaces, earrings,   
+  bracelets, sets) with realistic INR pricing, categories, stock counts, image  
+  placeholders, and TypeScript types/helper client using                        
+  NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY from .env.local.   
+  Also add the Supabase JS SDK if not installed yet, and verify the project     
+  builds cleanly.                                                               
+
+  Read 3 files, ran 2 shell commands (ctrl+o to expand)
+
+● Write(supabase\schema.sql)
+  ⎿  Wrote 262 lines to supabase\schema.sql
+       1 -- GehnaBox database schema
+       2 -- Run in Supabase Dashboard -> SQL Editor (idempotent for the o
+         bjects below it
+       3 -- creates; to reset, drop the tables first). Then run supabase/
+         seed.sql.
+       4 
+       5 create extension if not exists pgcrypto;
+       6 
+       7 -- -------------------------------------------------------------
+         --- enums ----
+     … +255 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(scripts\seed-data.ts)
+  ⎿  Wrote 90 lines to scripts\seed-data.ts
+       1 // Single source of truth for the catalogue seed. `generate-seed
+         .ts` turns this
+       2 // into supabase/seed.sql. Types are inlined so the script runs 
+         under plain Node.
+       3 
+       4 type Metal = "gold" | "silver" | "fashion";
+       5 type Category = "ring" | "earring" | "necklace" | "bangle" | "br
+         acelet" | "set";
+       6 type Occasion = "daily" | "party" | "wedding";
+       7 
+     … +83 lines (ctrl+o to expand)
+
+● Write(scripts\generate-seed.ts)
+  ⎿  Wrote 67 lines to scripts\generate-seed.ts
+       1 // Generates supabase/seed.sql from scripts/seed-data.ts.
+       2 //   npm run seed:generate
+       3 // Then paste supabase/seed.sql into the Supabase SQL Editor (af
+         ter schema.sql).
+       4 // Re-running the SQL is safe: products upsert by slug, ring sto
+         ck is reset.
+       5 import { writeFileSync, mkdirSync } from "node:fs";
+       6 import { PRODUCTS, RING_SIZES, SEED_RATES } from "./seed-data.ts
+         ";
+       7 
+     … +60 lines (ctrl+o to expand)
+
+● Write(lib\database.types.ts)
+  ⎿  Wrote 118 lines to lib\database.types.ts
+      1 // Hand-written types mirroring supabase/schema.sql.
+      2 // (Can be replaced later by `supabase gen types typescript`.)
+      3 
+      4 export type UserRole = "user" | "admin";
+      5 export type Metal = "gold" | "silver" | "fashion";
+      6 export type PricedMetal = Exclude<Metal, "fashion">;
+      7 export type Category = "ring" | "earring" | "necklace" | "bangle"
+         | "bracelet" | "set";
+      8 export type Occasion = "daily" | "party" | "wedding";
+      9 export type OrderStatus = "placed" | "shipped" | "delivered" | "c
+     … +110 lines (~2 KB) (ctrl+o to expand)
+
+● Write(lib\supabase\client.ts)
+  ⎿  Wrote 21 lines to lib\supabase\client.ts
+       1 import { createClient, type SupabaseClient } from "@supabase/sup
+         abase-js";
+       2 import type { Database } from "@/lib/database.types";
+       3 
+       4 let client: SupabaseClient<Database> | undefined;
+       5 
+       6 /**
+       7  * Shared Supabase client using the public anon key. All access
+         is governed by
+       8  * Row Level Security (see supabase/schema.sql). Never use a ser
+     … +14 lines (ctrl+o to expand)
+
+● Write(lib\pricing.ts)
+  ⎿  Wrote 29 lines to lib\pricing.ts
+      1 import type { MetalRate, PricedMetal, Product } from "@/lib/datab
+        ase.types";
+      2 
+      3 export type RateMap = Record<PricedMetal, number>;
+      4 
+      5 export function toRateMap(rates: Pick<MetalRate, "metal" | "rate_
+        per_gram">[]): RateMap {
+      6   const map = {} as RateMap;
+      7   for (const r of rates) map[r.metal] = Number(r.rate_per_gram);
+      8   return map;
+     … +21 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The Supabase SDK is installed, the schema and seed are written, and npm run 
+  build passes. I haven't run the SQL against your Supabase project, so it's
+  untested against a real Postgres.
+
+  What I added
+  - supabase/schema.sql: the eight tables from PLAN.md, with RLS on all of them.
+    - profiles is created automatically on sign-up with role user, and users
+      can't change their own role.
+    - Products, rates and ring sizes are public to read and admin-only to write.
+      Cart is owner-only.
+    - Orders and order items are readable only by their owner or an admin.
+    - Orders store the unit price, line total and metal rates at purchase time.
+    - A database trigger rejects a ring in the cart if it has no size or the
+      size has stock <= 0. The gift message is capped at 150 characters.
+  - supabase/seed.sql: generated from scripts/seed-data.ts by npm run 
+    seed:generate.
+    - It has 33 products: 7 rings, 7 earrings, 6 necklaces, 5 bangles, 4
+      bracelets and 4 sets.
+    - Gold and silver items have weight, purity and making charge. Fashion items
+      have a fixed price. Prices are in INR.
+    - The 7 rings have 49 size rows between them. Some largest sizes are at 0
+      stock, so you can test the out-of-stock rule.
+    - Starting rates are ₹11,800/g gold and ₹175/g silver, which are my
+      estimates. Change them in metal_rates or from the admin page later.
+    - Image paths point to placeholder SVGs, one per category, in
+      public/placeholders/.
+  - TypeScript:
+    - lib/database.types.ts holds the types.
+    - lib/supabase/client.ts is a getSupabase() helper using
+      NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.
+    - lib/pricing.ts has computeUnitPrice and formatINR.
+
+  To use it: paste supabase/schema.sql into the Supabase SQL Editor and run it,
+  then do the same with supabase/seed.sql. I used the SQL Editor because the
+  anon key can't seed under RLS, and I didn't want to ask for a service-role
+  key.
+
+  Things to know
+  - Rings have no products.stock; their stock lives only in ring_sizes, and a
+    constraint enforces that. The other categories use products.stock.
+  - Checkout still needs a server-side function that decrements stock and writes
+    the price snapshot. That is step 4 of PLAN.md.
+  - To make yourself an admin, run update profiles set role = 'admin' where id =
+    '<your user id>' in the SQL Editor.
+  - .env.local is git-ignored, and I only printed variable names from it, not
+    values.
+  - npm run seed:generate prints a harmless Node "module type" warning.
+
+  I haven't committed anything.
+
+✻ Sautéed for 2m 20s · done 5:07 PM
+
+❯ Build the GehnaBox storefront pages and core flows using the new Supabase     
+  types, client, and seeded jewellery items: home/catalog page with category    
+  filters (rings, necklaces, earrings, bracelets, sets) and INR formatting,     
+  product detail page, cart state, and basic auth/account view. Keep it clean,  
+  responsive, and verify npm run build passes.                                  
+
+  Listed 1 directory, ran 4 shell commands (ctrl+o to expand)
+
+● Build and lint pass. Next I'll start the production server and check that the
+  catalog renders against your Supabase project.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● The storefront is built and npm run build and eslint both pass. I couldn't
+  check it with real data, because the schema isn't in your Supabase project
+  yet. When I ran the production server, the catalog failed with Could not find 
+  the table 'public.products'.
+
+  To fix that, run supabase/schema.sql, then supabase/seed.sql, in the Supabase
+  SQL Editor. The catalog should work after that, but I haven't seen it do so.
+
+  Pages
+  - Home and catalog (/): a hero section and a product grid with filters for
+    category (rings, necklaces, earrings, bangles, bracelets, sets), metal and
+    occasion, plus a name search. Filters are links, so they work in the URL.
+    Prices are in INR, calculated from the live rates.
+  - Product page (/products/[slug]): price breakdown (weight, today's rate,
+    metal value, making charge) and an add-to-cart control. Rings must have a
+    size selected, and sizes with no stock are disabled.
+  - Cart (/cart): stored per user in the cart_items table, with quantity
+    controls, remove and a subtotal. The Checkout button is disabled for now,
+    since checkout is the next step in PLAN.md.
+  - Sign in and sign up (/login): after sign-in it returns you to the page you
+    came from. If email confirmation is on in Supabase, sign-up shows a "check
+    your email" message.
+  - Account (/account): edit name and phone, see order history, sign out. It
+    redirects to login if you're signed out.
+
+  Auth and cart state live in lib/auth-context.tsx and lib/cart-context.tsx. The
+  header shows the cart count and your sign-in state.
+
+  Things to know
+  - I changed the types in lib/database.types.ts from interface to type. The
+    Supabase client wouldn't accept the interfaces and typed every insert and
+    update as never.
+  - Catalog and product pages are not cached, so a rate change shows up on the
+    next load, as CLAUDE.md requires. The page shell loads first and the
+    products stream in.
+  - Rate changes also apply to existing cart items, which are priced live until
+    an order is placed.
+  - There's no server-side route guard yet, because sessions are stored in the
+    browser. The guard for /admin will need cookie-based auth (@supabase/ssr)
+    when you build it.
+  - I stopped the test server I started. Nothing is committed.
+
+✻ Baked for 3m 28s · done 5:15 PM
+
+❯ Now build the remaining GehnaBox features:                                    
+  1. Checkout / order placement flow (saves orders and order items to Supabase  
+  using the current cart, clears cart on success, shows order confirmation).    
+  2. Protected /admin dashboard (checks that the logged-in user's profile role  
+  is 'admin'; redirects or blocks non-admins) where admin can add, edit, delete 
+  jewellery products, update stock counts, and view/update order statuses.      
+  3. Polish navigation/header (cart count badge, account/admin links based on   
+  role) and empty/loading/error states.                                         
+  4. Ensure TypeScript checks and npm run build pass cleanly with zero errors.  
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● Checkout and order pages are written. Next are the admin dashboard, the header
+  and the error pages.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Checkout, the admin dashboard, the navigation changes and the new
+  empty/loading/error states are all built. npm run build, tsc --noEmit and
+  eslint all pass with no errors. I haven't run any of it against a live
+  database, because your Supabase project doesn't have the tables yet.
+
+  Before you try it, re-run supabase/schema.sql in the SQL Editor. It's safe to
+  run again, and it now includes the checkout function and the order policies.
+  Then run supabase/seed.sql if you haven't. To make yourself an admin, run
+  update profiles set role='admin' where id='<your user id>'.
+
+  Checkout (/checkout, then /orders/[id])
+  - Placing an order calls a new database function, place_order. It prices each
+    cart line from the current gold and silver rates, locks and reduces stock
+    (per size for rings), and saves the order, line prices and rates. It then
+    empties the cart in one transaction, so any failure rolls everything back.
+  - Users can no longer insert orders or order items directly, which stops
+    anyone forging prices.
+  - The page offers gift wrap (₹49) with a 150-character message, and the
+    confirmation page shows the saved prices.
+  - It rejects an out-of-stock ring size, a ring with no size selected, and any
+    item that is out of stock or no longer for sale.
+  - Orders show up in account order history, each linking to its confirmation
+    page. The orders page only shows your own orders, or any order if you're an
+    admin.
+
+  Admin (/admin)
+  - Access: signed-out users go to login, and non-admins see "Access denied".
+    The check is client-side only. The real protection is that the database only
+    lets admins change products, stock, rates and order status.
+  - Products & stock: add, edit and delete products, change stock inline, and
+    set per-size stock for rings.
+  - Orders: see every order with its items and change its status.
+  - Metal rates: I also added a panel for editing the gold and silver rates,
+    which the plan lists for the admin portal.
+
+  Header and states
+  - The header now shows a cart count badge and an Admin link for admins.
+  - Pages have loading placeholders, empty states, a "Something went wrong / Try
+    again" page and a 404.
+
+  Things to know
+  - Cancelling an order does not put the stock back.
+  - Deleting a product keeps its past order lines, because they hold their own
+    copy of the details.
+  - I did not commit anything.
+
+✻ Cooked for 4m 24s · done 5:22 PM
+
+※ recap: We're building the GehnaBox jewellery store on Next.js and Supabase, and the checkout, admin dashboard and navigation work is finished and builds cleanly. Next, run supabase/schema.sql and then seed.sql in your Supabase SQL Editor so the app can be tested with real data. (turn off recaps in /config)
+
+❯ Audit the entire GehnaBox codebase against these exact requirements and       
+  implement anything missing:                                                   
+  1. Every piece has metal (gold/silver/fashion), weight in grams, purity,      
+  making charge, image, and occasion (daily/party/wedding), with 25+ seeded     
+  items across rings, earrings, necklaces, bangles.                             
+  2. Gold and silver prices are calculated dynamically as (weight * today's     
+  rate) + making charge. Admin dashboard MUST have a section to update today's  
+  gold and silver rates so all store prices update immediately.                 
+  3. Rings have sizes with per-size stock counts; Add to Cart is blocked until  
+  a size is selected.                                                           
+  4. Orders snapshot the price at purchase time so later rate changes never     
+  affect old orders.                                                            
+  5. Auth/RLS/route guards: Cart, checkout, and order history redirect          
+  logged-out users to login. Users can only view their own orders (even by      
+  changing the order ID in the URL). Only role='admin' can access /admin or     
+  admin actions.                                                                
+  6. Bonus quick wins: Add optional Gift Wrap (+Rs 49) & message (max 150       
+  chars) at checkout saved with the order, and a Purity Certificate view page   
+  for each order.                                                               
+  7. Update README.md with: Live URL placeholder, tech stack (Next.js,          
+  Supabase, Vercel), database tables, extras added, and an 8–10 item Pass/Fail  
+  test checklist including wrong-use cases.                                     
+  8. Verify npm run build passes cleanly with zero errors.                      
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+● Write(README.md)
+  ⎿  Added 69 lines, removed 23 lines
+       1 -This is a [Next.js](https://nextjs.org) project bootstrapped wi
+         -th [`create-next-app`](https://nextjs.org/docs/app/api-referenc
+         -e/cli/create-next-app).                                        
+       1 +# GehnaBox                                                     
+       2 
+       3 -## Getting Started                                             
+       3 +Online jewellery store with **live gold and silver pricing**. B
+         +uilt for the LEAP AI Residency Evaluation 1.                   
+       4 
+       5 -First, run the development server:                             
+       5 +**Live URL:** `https://<your-vercel-project>.vercel.app` _(plac
+         +eholder — add after deploying)_                                
+       6 
+       7 -```bash                                                        
+       8 -npm run dev                                                    
+       9 -# or                                                           
+      10 -yarn dev                                                       
+      11 -# or                                                           
+      12 -pnpm dev                                                       
+      13 -# or                                                           
+      14 -bun dev                                                        
+      15 -```                                                            
+       7 +## Tech stack                                                  
+       8 
+      17 -Open [http://localhost:3000](http://localhost:3000) with your b
+         -rowser to see the result.                                      
+       9 +- **Next.js** (App Router, TypeScript, Tailwind CSS)           
+      10 +- **Supabase** (PostgreSQL, Auth, Row Level Security)          
+      11 +- **Vercel** (hosting, connected to this GitHub repo)          
+      12 +- Google Gemini API is reserved for the later AI extras (`GEMIN
+         +I_API_KEY`, server-side only)                                  
+      13 
+      19 -You can start editing the page by modifying `app/page.tsx`. The
+         - page auto-updates as you edit the file.                       
+      14 +## Setup                                                       
+      15 
+      21 -This project uses [`next/font`](https://nextjs.org/docs/app/bui
+         -lding-your-application/optimizing/fonts) to automatically optim
+         -ize and load [Geist](https://vercel.com/font), a new font famil
+         -y for Vercel.                                                  
+      16 +1. Create a Supabase project and put these in `.env.local` (nev
+         +er commit it):                                                 
+      17 +   ```                                                         
+      18 +   NEXT_PUBLIC_SUPABASE_URL=...                                
+      19 +   NEXT_PUBLIC_SUPABASE_ANON_KEY=...                           
+      20 +   GEMINI_API_KEY=...                                          
+      21 +   ```                                                         
+      22 +2. In the Supabase SQL Editor run `supabase/schema.sql`, then `
+         +supabase/seed.sql`.                                            
+      23 +   (`npm run seed:generate` rebuilds `seed.sql` from `scripts/s
+         +eed-data.ts`.)                                                 
+      24 +3. Sign up in the app, then make yourself admin in the SQL Edit
+         +or:                                                            
+      25 +   `update profiles set role = 'admin' where id = '<your user i
+         +d>';`                                                          
+      26 +4. `npm install && npm run dev`, or `npm run build` for a produ
+         +ction build.                                                   
+      27 
+      23 -## Learn More                                                  
+      28 +## Pricing rule                                                
+      29 
+      25 -To learn more about Next.js, take a look at the following resou
+         -rces:                                                          
+      30 +- Gold / silver: `price = weight_grams × today's rate_per_gram 
+         ++ making_charge`, calculated on every page load from the `metal
+         +_rates` table.                                                 
+      31 +- Fashion jewellery: fixed price.                              
+      32 +- At checkout the database function `place_order` recomputes pr
+         +ices from the current rates and **saves them on the order**, so
+         + later rate changes never alter past orders.                   
+      33 
+      27 -- [Next.js Documentation](https://nextjs.org/docs) - learn abou
+         -t Next.js features and API.                                    
+      28 -- [Learn Next.js](https://nextjs.org/learn) - an interactive Ne
+         -xt.js tutorial.                                                
+      34 +## Database tables                                             
+      35 
+      30 -You can check out [the Next.js GitHub repository](https://githu
+         -b.com/vercel/next.js) - your feedback and contributions are wel
+         -come!                                                          
+      36 +| Table | Purpose |                                            
+      37 +| --- | --- |                                                  
+      38 +| `profiles` | One row per user; `role` is `user` or `admin` (u
+         +sers cannot edit their own role) |                             
+      39 +| `metal_rates` | Today's gold and silver rate per gram (edited
+         + by admins) |                                                  
+      40 +| `products` | 33 seeded pieces: metal, weight, purity, making 
+         +charge, image, occasion, category, stock |                     
+      41 +| `ring_sizes` | Per-size stock for each ring |                
+      42 +| `cart_items` | Each user's cart (a trigger blocks rings witho
+         +ut an in-stock size) |                                         
+      43 +| `orders` | Order header with price snapshot, gift wrap, gift 
+         +message, rate snapshot |                                       
+      44 +| `order_items` | Per-line snapshot: name, purity, weight, rate
+         +, unit price, line total |                                     
+      45 +| `reviews` | Table created for the planned buyer-reviews featu
+         +re (no UI yet) |                                               
+      46 
+      32 -## Deploy on Vercel                                            
+      47 +## Extras added                                                
+      48 
+      34 -The easiest way to deploy your Next.js app is to use the [Verce
+         -l Platform](https://vercel.com/new?utm_medium=default-template&
+         -filter=next.js&utm_source=create-next-app&utm_campaign=create-n
+         -ext-app-readme) from the creators of Next.js.                  
+      49 +- Gift wrap (+₹49) with an optional gift message (max 150 chara
+         +cters), saved on the order                                     
+      50 +- Purity certificate page for every order (`/orders/<id>/certif
+         +icate`, printable)                                             
+      51 +- Admin dashboard: products and stock (add / edit / delete, per
+         +-size ring stock), orders and status, gold/silver rates        
+      52 +- Atomic checkout in the database (stock locked and decremented
+         +, cart cleared in one transaction)                             
+      53 +- Catalog filters (category, metal, occasion) and name search  
+      54 
+      36 -Check out our [Next.js deployment documentation](https://nextjs
+         -.org/docs/app/building-your-application/deploying) for more det
+         -ails.                                                          
+      55 +## Access control                                              
+      56 +                                                               
+      57 +- Row Level Security on every table. Orders are created only by
+         + `place_order()`; clients cannot insert orders or prices direct
+         +ly.                                                            
+      58 +- Users can read only their own orders and order items (by URL 
+         +ID too); admins can read all.                                  
+      59 +- Only `role = 'admin'` can write products, ring sizes, metal r
+         +ates, or order status.                                         
+      60 +- `/cart`, `/checkout`, `/account`, `/orders/*` redirect logged
+         +-out visitors to `/login`; `/admin` also blocks non-admins.    
+      61 +- Note: sessions are kept in the browser, so route guards run i
+         +n the browser. The database rules above are what actually prote
+         +ct the data.                                                   
+      62 +                                                               
+      63 +## Test checklist (fill in Pass / Fail after testing the deploy
+         +ed site)                                                       
+      64 +                                                               
+      65 +| # | Test | Expected | Result |                               
+      66 +| --- | --- | --- | --- |                                      
+      67 +| 1 | Open the catalog | 25+ items; filters by category, metal 
+         +and occasion work; prices shown in ₹ | ☐ Pass ☐ Fail |         
+      68 +| 2 | In `/admin` → Metal rates, raise the gold rate, then relo
+         +ad the catalog | Every gold item's price rises; silver and fash
+         +ion unchanged | ☐ Pass ☐ Fail |                                
+      69 +| 3 | Open a ring and try Add to Cart without choosing a size |
+         + Button stays disabled ("Select a size") | ☐ Pass ☐ Fail |     
+      70 +| 4 | Pick a size that is out of stock (struck-through) | It ca
+         +nnot be selected / added | ☐ Pass ☐ Fail |                     
+      71 +| 5 | Place an order, then change the gold rate in admin | The 
+         +old order still shows the original prices and total | ☐ Pass ☐ 
+         +Fail |                                                         
+      72 +| 6 | Logged out, open `/cart`, `/checkout`, `/account` | Redir
+         +ected to `/login` | ☐ Pass ☐ Fail |                            
+      73 +| 7 | As user A, copy an order URL; open it as user B (or chang
+         +e the ID) | "Order not found"; no order data shown | ☐ Pass ☐ F
+         +ail |                                                          
+      74 +| 8 | As a normal user, open `/admin` | "Access denied" | ☐ Pas
+         +s ☐ Fail |                                                     
+      75 +| 9 | Checkout with gift wrap and a message of 151+ characters 
+         +| Input stops at 150; total includes ₹49; message appears on th
+         +e order | ☐ Pass ☐ Fail |                                      
+      76 +| 10 | Open an order's Purity certificate | One certificate per
+         + item with metal, purity and weight | ☐ Pass ☐ Fail |          
+      77 +                                                               
+      78 +## Known limitations                                           
+      79 +                                                               
+      80 +- Checkout is a demo: no real payment is taken.                
+      81 +- Cancelling an order does not return stock.                   
+      82 +- Reviews, the AI Occasion Stylist and "Customers say" summary 
+         +are not built yet.                                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I checked the codebase against all eight requirements and built what was
+  missing. npm run build, tsc --noEmit and eslint all pass with zero errors. I
+  still haven't run any of it against a live database, because the Supabase
+  tables aren't created yet.
+
+  #: 1
+  Requirement: Product fields and 25+ seeded items
+  Result: Already met. A script check confirmed all 33 seeded items have every
+    field and cover all three metals and occasions. There are 7 rings, 7
+    earrings, 6 necklaces and 5 bangles, plus 4 bracelets and 4 sets.
+  ────────────────────────────────────────
+  #: 2
+  Requirement: Live pricing and an admin rates section
+  Result: Already met. The admin "Metal rates" tab updates the rates, and the
+    catalog is not cached, so prices change on the next load.
+  ────────────────────────────────────────
+  #: 3
+  Requirement: Ring sizes and add-to-cart blocking
+  Result: Already met. The button is disabled until a size is chosen,
+    out-of-stock sizes can't be selected, and a database trigger enforces the
+    same rule.
+  ────────────────────────────────────────
+  #: 4
+  Requirement: Order price snapshot
+  Result: Already met. place_order saves each line's price and the rates used.
+  ────────────────────────────────────────
+  #: 5
+  Requirement: Auth guards
+  Result: Fixed. /cart, /checkout, /account, /orders/* and /admin showed a
+    "sign in" prompt instead of redirecting. They now redirect to /login. A
+    shared useRequireAuth hook handles the redirects and the user returns to
+    the page afterwards. Another user's order ID shows "Order not found"
+    because of the database rules.
+  ────────────────────────────────────────
+  #: 6
+  Requirement: Gift wrap and purity certificate
+  Result: Gift wrap was already done. Added the purity certificate at
+    /orders/[id]/certificate, with one printable certificate per order item
+    and a link from the order page.
+  ────────────────────────────────────────
+  #: 7
+  Requirement: README
+  Result: Rewritten. It has the live URL placeholder, tech stack, setup, table
+    list, extras, access-control notes and a 10-item test checklist.
+  ────────────────────────────────────────
+  #: 8
+  Requirement: Clean build
+  Result: Done.
+
+  - Checklist results are blank. I left the checklist's Pass/Fail boxes empty on
+    purpose. I can't test against your Supabase project, so any results I
+    filled in would be made up.
+  - Route guards run in the browser. Sessions are stored in the browser, so a
+    signed-out visitor can briefly load the page before being redirected. The
+    data stays protected by the database access rules. Real server-side guards
+    would need the @supabase/ssr package, which is a larger change. I can add it
+    if you want.
+  - Setup order. Run supabase/schema.sql, then supabase/seed.sql, in the
+    Supabase SQL Editor before testing. Then make yourself admin with the update
+    profiles set role = 'admin' ... line in the README.
+  - Unchanged limitations. Cancelling an order doesn't restore stock. Reviews
+    and the AI features are not built yet.
+
+  Nothing is committed. .env.local is git-ignored.
+
+✻ Cooked for 2m 8s · done 5:30 PM
+※ recap: GehnaBox, the jewellery store for your evaluation, is fully built and passes build, type-check and lint. Next, run `supabase/schema.sql` then `supabase/seed.sql` in your Supabase SQL Editor and work through the README test checklist. (turn off recaps in /config)
