@@ -16,6 +16,8 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<string | null>;
   /** Returns { error } or { needsConfirmation } when email confirmation is on. */
   signUp: (email: string, password: string, fullName: string) => Promise<{ error?: string; needsConfirmation?: boolean }>;
+  /** Emails a password-reset link that lands on /reset-password. Returns an error message or null. */
+  sendPasswordReset: (email: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -70,6 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (error) return { error: error.message };
       return { needsConfirmation: !data.session };
+    },
+    sendPasswordReset: async (email) => {
+      // NEXT_PUBLIC_SITE_URL pins the live domain; otherwise the site the shopper is on.
+      const site = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "");
+      const { error } = await getSupabase().auth.resetPasswordForEmail(email, { redirectTo: `${site}/reset-password` });
+      return error?.message ?? null;
     },
     signOut: async () => { await getSupabase().auth.signOut(); },
     refreshProfile: loadProfile,

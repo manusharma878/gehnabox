@@ -29,9 +29,9 @@ function Chip({ to, active, children }: { to: string; active: boolean; children:
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="w-16 shrink-0 text-xs font-medium uppercase tracking-wider text-neutral-500">{label}</span>
-      <div className="-mr-4 flex gap-2 overflow-x-auto pb-1 pr-4">{children}</div>
+    <div className="flex items-start gap-3">
+      <span className="w-16 shrink-0 pt-1.5 text-xs font-medium uppercase tracking-wider text-neutral-500">{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap gap-2">{children}</div>
     </div>
   );
 }

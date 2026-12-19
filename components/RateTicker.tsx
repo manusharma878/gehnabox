@@ -48,7 +48,7 @@ export function RateTicker() {
 
   return (
     <div className="bg-maroon text-ivory" role="region" aria-label="Live metal rates per gram">
-      <div className="mx-auto flex h-8 max-w-6xl items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-xs">
+      <div className="mx-auto flex min-h-8 max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-4 py-1 text-xs sm:justify-start">
         <span className="font-medium uppercase tracking-wider text-gold">Rates / gram</span>
         {!state ? (
           <span className="h-3 w-48 animate-pulse rounded bg-ivory/20" aria-hidden />

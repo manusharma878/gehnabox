@@ -5,8 +5,20 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * component: it reads RAZORPAY_KEY_SECRET and SUPABASE_SERVICE_ROLE_KEY.
  */
 
+/** Shown to shoppers while checkout is switched off (presentation / demo). */
+export const DEMO_MESSAGE =
+  "Demo Mode: Real payments and order placement are currently disabled for this presentation. No money was charged and no order was placed.";
+
+/**
+ * Real orders and payments are OFF unless CHECKOUT_ENABLED=true is set on the server.
+ * Called first in every payment route, before any database or Razorpay work.
+ */
+export function assertCheckoutEnabled(): void {
+  if (process.env.CHECKOUT_ENABLED !== "true") throw new ApiError(403, DEMO_MESSAGE, true);
+}
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public demo = false) { super(message); }
 }
 
 /** Service-role client (bypasses RLS). Only used for the privileged order functions. */

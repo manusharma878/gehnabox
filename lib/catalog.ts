@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { getSupabase } from "@/lib/supabase/client";
+import { PRODUCT_ART } from "@/lib/product-art";
 import { allowedPurities, computeProductPrice, toRateTable, type RateTable } from "@/lib/pricing";
 import type { Category, Metal, Occasion, Product, RingSize } from "@/lib/database.types";
 
@@ -33,25 +34,28 @@ export const SORTS = [
   { value: "price_desc", label: "Price: High to Low" },
 ] as const;
 
-/** Photos for category tiles (also used as the fallback image set). */
-const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=600&q=75`;
+/** Category tile / fallback pictures: the artwork of a representative product in that category (always local, never broken). */
 export const CATEGORY_IMAGE: Record<string, string> = {
-  Rings: unsplash("1603561591411-07134e71a2a9"),
-  Earrings: unsplash("1601121141461-9d6647bca1ed"),
-  Chains: unsplash("1602173574767-37ac01994b2a"),
-  Necklaces: unsplash("1515562141207-7a88fb7ce338"),
-  Bangles: unsplash("1611591437281-460bfbe1220a"),
-  Pendants: unsplash("1620656798579-1984d9e87df7"),
-  Mangalsutra: unsplash("1599643478518-a784e5dc4c8f"),
-  Anklets: unsplash("1619119069152-a2b331eb392a"),
-  Coins: unsplash("1506630448388-4e683c67ddb0"),
-  Bracelets: unsplash("1596944924616-7b38e7cfac36"),
-  Sets: unsplash("1535632066927-ab7c9ab60908"),
+  Rings: "/jewellery/gold-ruby-cocktail-ring.svg",
+  Earrings: "/jewellery/gold-temple-jhumka-earrings.svg",
+  Chains: "/jewellery/gold-rope-chain-20in.svg",
+  Necklaces: "/jewellery/gold-temple-necklace.svg",
+  Bangles: "/jewellery/gold-filigree-bangles-pair.svg",
+  Pendants: "/jewellery/gold-leaf-pendant.svg",
+  Mangalsutra: "/jewellery/gold-traditional-mangalsutra.svg",
+  Anklets: "/jewellery/silver-payal-anklets-pair.svg",
+  Coins: "/jewellery/silver-lakshmi-ganesh-coin-50g.svg",
+  Bracelets: "/jewellery/gold-tennis-bracelet.svg",
+  Sets: "/jewellery/gold-bridal-necklace-set.svg",
 };
 
-/** Product photo; older products that only have a flat placeholder icon show their category photo instead. */
-export const productImage = (p: Pick<Product, "image" | "shop_category" | "category">): string =>
-  p.image.startsWith("/placeholders/") ? CATEGORY_IMAGE[categoryOf(p)] ?? p.image : p.image;
+/**
+ * Every seeded product has its own artwork (public/jewellery/<slug>.svg, see scripts/generate-art.mjs), so no two
+ * cards share a picture. Products added later use their own `image`; flat placeholders show the category photo.
+ */
+export const productImage = (p: Pick<Product, "slug" | "image" | "shop_category" | "category">): string =>
+  PRODUCT_ART.has(p.slug) ? `/jewellery/${p.slug}.svg`
+    : p.image.startsWith("/placeholders/") ? CATEGORY_IMAGE[categoryOf(p)] ?? p.image : p.image;
 
 export const FALLBACK_IMAGE: Record<Category, string> = {
   ring: "/placeholders/ring.svg", earring: "/placeholders/earring.svg", necklace: "/placeholders/necklace.svg",

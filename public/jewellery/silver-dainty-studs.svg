@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="dainty studs">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7fa"/><stop offset="1" stop-color="#dfe3ea"/></linearGradient>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b9bec7"/><stop offset="1" stop-color="#6b7280"/></linearGradient>
+<linearGradient id="mv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9bec7"/><stop offset="1" stop-color="#6b7280"/></linearGradient>
+<radialGradient id="pearl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1ece2"/><stop offset="1" stop-color="#c9c1b2"/></radialGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/><circle cx="300" cy="320" r="270" fill="url(#glow)"/>
+<g transform="translate(300 330) rotate(3.2) scale(1.14) translate(-300 -320)" filter="drop-shadow(0 10px 8px rgba(70,50,10,.28))"><ellipse cx="221" cy="330" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="203" cy="361.2" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="167" cy="361.2" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="149" cy="330" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="167" cy="298.8" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="203" cy="298.8" rx="26" ry="26" fill="url(#mv)"/><circle cx="185" cy="330" r="24" fill="url(#m)" /><circle cx="185" cy="330" r="15" fill="url(#pearl)"/><ellipse cx="451" cy="330" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="433" cy="361.2" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="397" cy="361.2" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="379" cy="330" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="397" cy="298.8" rx="26" ry="26" fill="url(#mv)"/><ellipse cx="433" cy="298.8" rx="26" ry="26" fill="url(#mv)"/><circle cx="415" cy="330" r="24" fill="url(#m)" /><circle cx="415" cy="330" r="15" fill="url(#pearl)"/></g>
+</svg>

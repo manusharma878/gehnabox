@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ApiError, adminClient, dbMessage, parseShipping, razorpayKeys, requireUser } from "@/lib/server/payments";
+import { ApiError, assertCheckoutEnabled, adminClient, dbMessage, parseShipping, razorpayKeys, requireUser } from "@/lib/server/payments";
 
 /**
  * POST /api/razorpay/order
@@ -17,6 +17,7 @@ export async function POST(request: Request) {
   let userId: string | null = null;
   const admin = (() => { try { return adminClient(); } catch { return null; } })();
   try {
+    assertCheckoutEnabled();   // demo mode: stop before touching auth, the database or Razorpay
     const user = await requireUser(request);
     userId = user.id;
     const { keyId, keySecret } = razorpayKeys();
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const shipping = parseShipping(body?.shipping);
+    if (body?.paymentMethod === "cod") throw new ApiError(400, "Cash on Delivery is not available yet. Please pay online.");
     const giftWrap = body?.giftWrap === true;
     const giftMessage = giftWrap && typeof body?.giftMessage === "string" ? body.giftMessage.trim().slice(0, 150) || null : null;
 
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
   } catch (e) {
     // Don't leave stock reserved for an order that can never be paid.
     if (admin && userId && pendingOrderId) await admin.rpc("cancel_pending_order", { p_user: userId, p_order: pendingOrderId });
-    if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
+    if (e instanceof ApiError) return NextResponse.json({ error: e.message, ...(e.demo ? { demo: true } : {}) }, { status: e.status });
     console.error("razorpay/order failed", e);
     return NextResponse.json({ error: "Something went wrong starting the payment." }, { status: 500 });
   }

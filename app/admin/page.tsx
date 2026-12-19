@@ -33,7 +33,7 @@ export default function AdminPage() {
   return (
     <div>
       <h1 className="font-serif text-3xl text-maroon">Admin dashboard</h1>
-      <div role="tablist" className="mt-4 flex gap-2 overflow-x-auto border-b border-gold/20">
+      <div role="tablist" className="mt-4 flex flex-wrap gap-2 border-b border-gold/20">
         {TABS.map((t) => (
           <button
             key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}

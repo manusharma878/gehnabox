@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed:generate": "node scripts/generate-seed.ts"
+    "seed:generate": "node scripts/generate-seed.ts",
+    "art:generate": "node scripts/generate-art.mjs",
+    "check:images": "node scripts/check-images.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

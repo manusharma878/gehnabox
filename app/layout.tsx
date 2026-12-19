@@ -5,6 +5,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { CartProvider } from "@/lib/cart-context";
 import { Header } from "@/components/Header";
+import { ConciergeWidget } from "@/components/ConciergeWidget";
 
 const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const serif = Playfair_Display({ variable: "--font-serif", subsets: ["latin"] });
@@ -23,10 +24,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={<div className="h-16 border-b border-gold/20 bg-ivory" />}>
               <Header />
             </Suspense>
-            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+            <main className="mx-auto w-full max-w-6xl flex-1 overflow-x-hidden px-4 py-8">{children}</main>
             <footer className="print:hidden border-t border-gold/20 py-6 text-center text-sm text-neutral-500">
               © GehnaBox · Prices follow today&apos;s gold &amp; silver rates · Demo store, no real payments
             </footer>
+            <Suspense fallback={null}><ConciergeWidget /></Suspense>
           </CartProvider>
         </AuthProvider>
       </body>

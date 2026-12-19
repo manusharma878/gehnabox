@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { RateTicker } from "@/components/RateTicker";
 import { useHydrated } from "@/lib/use-hydrated";
+import { OPEN_GEHNI_EVENT } from "@/components/ConciergeWidget";
 
 export function Header() {
   const { user, profile, ready, isAdmin } = useAuth();
@@ -25,6 +26,14 @@ export function Header() {
         </Link>
         <nav aria-label="Main" className="flex items-center gap-3 text-sm sm:gap-5">
           <Link href="/#catalog" className={link("/")}>Shop</Link>
+          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_GEHNI_EVENT))}
+            aria-label="Help: chat with Gehni, our jewellery concierge" title="Help: chat with Gehni"
+            className="flex items-center gap-1 hover:text-maroon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="9.5" /><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.2" /><circle cx="12" cy="17.6" r=".6" fill="currentColor" />
+            </svg>
+            Help
+          </button>
           {hydrated && isAdmin && <Link href="/admin" className={link("/admin")}>Admin</Link>}
           <Link href="/cart" className={`${link("/cart")} flex items-center gap-1`} aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
             Cart

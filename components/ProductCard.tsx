@@ -20,19 +20,19 @@ export function ProductCard({ item, priority = false }: { item: CatalogItem; pri
           className="object-cover transition duration-300 group-hover:scale-105"
         />
         {product.hallmark_certified && (
-          <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gold-dark shadow-sm">
+          <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#6b5214] shadow-sm">
             Hallmarked
           </span>
         )}
       </div>
       <div className="flex flex-1 flex-col p-3">
-        <p className="text-xs uppercase tracking-wider text-gold-dark">
+        <p className="text-xs font-medium uppercase tracking-wider text-[#6b5214]">
           {purity ? `${product.metal} · ${PURITY_LABEL[purity] ?? purity}` : "Fashion"} · {categoryOf(product)}
         </p>
         <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug sm:text-base">{product.name}</h3>
-        <p className="mt-1 text-xs text-neutral-500">{purity ? `${weight} g · ` : ""}{product.occasion}</p>
+        <p className="mt-1 text-xs font-medium capitalize text-neutral-700">{purity ? `${weight} g · ` : ""}{product.occasion}</p>
         <p className="mt-auto pt-2 font-semibold text-maroon">
-          {formatINR(price)} <span className="text-[10px] font-normal text-neutral-500">{purity ? "incl. GST" : "incl. taxes"}</span>
+          {formatINR(price)} <span className="text-[10px] font-normal text-neutral-600">{purity ? "incl. GST" : "incl. taxes"}</span>
         </p>
       </div>
     </Link>

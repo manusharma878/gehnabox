@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { ApiError, adminClient, dbMessage, razorpayKeys, requireUser } from "@/lib/server/payments";
+import { ApiError, assertCheckoutEnabled, adminClient, dbMessage, razorpayKeys, requireUser } from "@/lib/server/payments";
 
 /**
  * POST /api/razorpay/verify
@@ -12,6 +12,7 @@ import { ApiError, adminClient, dbMessage, razorpayKeys, requireUser } from "@/l
  */
 export async function POST(request: Request) {
   try {
+    assertCheckoutEnabled();
     const user = await requireUser(request);
     const { keySecret } = razorpayKeys();
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     if (error) throw new ApiError(409, dbMessage(error));
     return NextResponse.json({ orderId: data as string, status: "paid" });
   } catch (e) {
-    if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
+    if (e instanceof ApiError) return NextResponse.json({ error: e.message, ...(e.demo ? { demo: true } : {}) }, { status: e.status });
     console.error("razorpay/verify failed", e);
     return NextResponse.json({ error: "Something went wrong confirming the payment." }, { status: 500 });
   }

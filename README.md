@@ -92,6 +92,7 @@ Set in Vercel → Project → Environment Variables (never commit these):
 | `CRON_SECRET` | **Required.** Vercel Cron sends it as `Authorization: Bearer …`; the route returns 401/500 without it |
 | `METALS_API_KEY` | Optional. Without it (or if the provider fails) existing rates are left unchanged |
 | `SUPABASE_SERVICE_ROLE_KEY` | Needed to save fetched rates **and** by the Razorpay order/verify routes (server-only; bypasses RLS) |
+| `CHECKOUT_ENABLED` | Real payments/orders are **off** unless this is exactly `true` (server-side). Unset = demo mode: checkout shows a "Demo Mode" notice and the Razorpay routes return 403 before touching the database or Razorpay |
 | `RAZORPAY_KEY_ID` | Razorpay **Test Mode** key id (`rzp_test_…`); the order route returns it to the browser to open Checkout |
 | `RAZORPAY_KEY_SECRET` | Razorpay Test Mode secret (server-only): creates orders and verifies the HMAC SHA-256 payment signature |
 

@@ -12,6 +12,13 @@ import { loadRazorpay, openRazorpay } from "@/lib/razorpay-client";
 const GIFT_WRAP_FEE = 49;
 const input = "mt-1 w-full rounded-lg border border-gold/40 bg-white px-3 py-2 text-sm outline-none focus:border-maroon";
 
+type Method = "upi" | "card" | "cod";
+const METHODS: { id: Method; label: string; hint: string }[] = [
+  { id: "upi", label: "UPI / QR code", hint: "Pay with any UPI app by scanning a QR code or entering your UPI ID." },
+  { id: "card", label: "Credit / Debit card", hint: "Visa, Mastercard, RuPay. Card details are entered in the secure payment window, never on our page." },
+  { id: "cod", label: "Cash on Delivery", hint: "Pay in cash when your order arrives." },
+];
+
 const EMPTY = { name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function CheckoutPage() {
@@ -21,6 +28,8 @@ export default function CheckoutPage() {
   const [ship, setShip] = useState(EMPTY);
   const [giftWrap, setGiftWrap] = useState(false);
   const [message, setMessage] = useState("");
+  const [method, setMethod] = useState<Method>("upi");
+  const [demo, setDemo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +55,7 @@ export default function CheckoutPage() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setDemo(null);
     try {
       const { data: sess } = await getSupabase().auth.getSession();
       const token = sess.session?.access_token;
@@ -56,15 +66,18 @@ export default function CheckoutPage() {
         city: ship.city, state: ship.state, pincode: ship.pincode,
       };
 
-      if (!(await loadRazorpay())) throw new Error("Could not load the payment window. Check your connection or ad-blocker and retry.");
-
       // 1. The server prices the cart from the database and creates the Razorpay order.
       const res = await fetch("/api/razorpay/order", {
         method: "POST", headers,
-        body: JSON.stringify({ shipping, giftWrap, giftMessage: giftWrap ? message : null }),
+        body: JSON.stringify({ shipping, giftWrap, giftMessage: giftWrap ? message : null, paymentMethod: method }),
       });
       const created = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(created.error ?? "Could not start the payment.");
+      if (!res.ok) {
+        // Demo mode: the server refused before creating anything. Nothing was charged or placed.
+        if (created.demo) { setDemo(created.error); setBusy(false); return; }
+        throw new Error(created.error ?? "Could not start the payment.");
+      }
+      if (!(await loadRazorpay())) throw new Error("Could not load the payment window. Check your connection or ad-blocker and retry.");
 
       // 2. Razorpay Checkout (Test Mode when the key id starts with rzp_test_).
       const paid = await openRazorpay({
@@ -91,7 +104,7 @@ export default function CheckoutPage() {
   return (
     <form onSubmit={pay} className="mx-auto max-w-2xl">
       <h1 className="font-serif text-3xl text-maroon">Checkout</h1>
-      <p className="mt-1 text-sm text-neutral-500">Secure payment by Razorpay. Test mode: use card 4111 1111 1111 1111, any future expiry and CVV.</p>
+      <p className="mt-1 text-sm text-neutral-500">Choose a payment method below.</p>
 
       <section aria-labelledby="ship-h" className="mt-6 rounded-xl border border-gold/20 bg-white p-4">
         <h2 id="ship-h" className="font-medium">Shipping details</h2>
@@ -157,12 +170,30 @@ export default function CheckoutPage() {
         </p>
       </div>
 
+      <fieldset className="mt-6 rounded-xl border border-gold/20 bg-white p-4">
+        <legend className="px-1 text-sm font-medium">Payment method</legend>
+        <div className="space-y-2">
+          {METHODS.map((m) => (
+            <label key={m.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition ${method === m.id ? "border-maroon bg-maroon/5" : "border-gold/30 hover:border-gold"}`}>
+              <input type="radio" name="method" value={m.id} checked={method === m.id} onChange={() => { setMethod(m.id); setDemo(null); }} className="mt-1 accent-[#7a1f2b]" />
+              <span><span className="block font-medium">{m.label}</span><span className="block text-neutral-600">{m.hint}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {demo && (
+        <div role="alert" className="mt-4 rounded-xl border-2 border-gold bg-ivory p-4 text-sm text-maroon">
+          <p className="font-serif text-lg">Demo Mode</p>
+          <p className="mt-1 text-neutral-800">{demo}</p>
+        </div>
+      )}
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <button
         type="submit" disabled={busy}
         className="mt-4 w-full rounded-full bg-maroon py-3 font-medium text-white hover:bg-maroon/90 disabled:opacity-50"
       >
-        {busy ? "Processing payment…" : `Pay ${formatINR(total)} with Razorpay`}
+        {busy ? "Please wait…" : method === "cod" ? `Place order · ${formatINR(total)}` : `Pay ${formatINR(total)}`}
       </button>
     </form>
   );
