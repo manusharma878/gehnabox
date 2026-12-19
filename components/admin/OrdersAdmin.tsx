@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/pricing";
 import type { Order, OrderItem, OrderStatus, Profile } from "@/lib/database.types";
 
-const STATUSES: OrderStatus[] = ["placed", "shipped", "delivered", "cancelled"];
+const STATUSES: OrderStatus[] = ["paid", "placed", "shipped", "delivered", "cancelled"];
 
 export function OrdersAdmin() {
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -17,7 +17,7 @@ export function OrdersAdmin() {
   async function load() {
     const supabase = getSupabase();
     const [o, i] = await Promise.all([
-      supabase.from("orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("orders").select("*").neq("status", "pending").order("created_at", { ascending: false }),
       supabase.from("order_items").select("*"),
     ]);
     if (o.error || i.error) return setError((o.error ?? i.error)!.message);

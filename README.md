@@ -80,3 +80,27 @@ Online jewellery store with **live gold and silver pricing**. Built for the LEAP
 - Checkout is a demo: no real payment is taken.
 - Cancelling an order does not return stock.
 - Reviews, the AI Occasion Stylist and "Customers say" summary are not built yet.
+
+## Live rate engine
+
+`GET /api/update-rates` runs daily (03:30 UTC / 09:00 IST, see `vercel.json`). It fetches INR gold/silver per gram from metals-api.com, derives 22K/20K/18K (×0.916 / 0.833 / 0.750 of 24K) and 925 (×0.925/0.999 of 999), and updates `metal_rates`; a DB trigger mirrors 22K → `gold` and 925 → `silver`. Run `supabase/seed_gehnabox.sql` first.
+
+Set in Vercel → Project → Environment Variables (never commit these):
+
+| Variable | Purpose |
+| --- | --- |
+| `CRON_SECRET` | **Required.** Vercel Cron sends it as `Authorization: Bearer …`; the route returns 401/500 without it |
+| `METALS_API_KEY` | Optional. Without it (or if the provider fails) existing rates are left unchanged |
+| `SUPABASE_SERVICE_ROLE_KEY` | Needed to save fetched rates **and** by the Razorpay order/verify routes (server-only; bypasses RLS) |
+| `RAZORPAY_KEY_ID` | Razorpay **Test Mode** key id (`rzp_test_…`); the order route returns it to the browser to open Checkout |
+| `RAZORPAY_KEY_SECRET` | Razorpay Test Mode secret (server-only): creates orders and verifies the HMAC SHA-256 payment signature |
+
+Test locally: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/update-rates`.
+Admins can override any rate in `/admin` → Live metal rates; the next daily run replaces manual overrides.
+
+## Payments (Razorpay, Test Mode)
+
+1. Run `supabase/orders.sql` in the Supabase SQL editor (after `schema.sql`, `seed_gehnabox.sql`, `migration_purity_pricing.sql`).
+2. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` / Vercel.
+3. Flow: Cart → Checkout (shipping form) → `POST /api/razorpay/order` (server re-prices the cart from Supabase and creates the Razorpay order) → Razorpay Checkout → `POST /api/razorpay/verify` (HMAC SHA-256 check, order marked `paid`, cart cleared) → `/orders/[id]` confirmation with Order ID and price breakup.
+4. Test card: `4111 1111 1111 1111`, any future expiry, any CVV.

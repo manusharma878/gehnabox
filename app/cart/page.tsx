@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeImage } from "@/components/SafeImage";
 import Link from "next/link";
 import { useState } from "react";
 import { useRequireAuth } from "@/lib/auth-context";
@@ -31,12 +31,12 @@ export default function CartPage() {
         {lines.map((l) => (
           <li key={l.id} className="flex gap-4 p-4">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-ivory">
-              <Image src={l.product.image} alt="" fill sizes="80px" className="object-cover" />
+              <SafeImage src={l.imageUrl} alt="" fill sizes="80px" className="object-cover" fallback="/placeholders/necklace.svg" />
             </div>
             <div className="min-w-0 flex-1">
-              <Link href={`/products/${l.product.slug}`} className="font-medium hover:text-maroon">{l.product.name}</Link>
+              <Link href={`/products/${l.product.slug}`} className="font-medium hover:text-maroon">{l.name}</Link>
               <p className="text-sm text-neutral-500">
-                {l.product.purity}{l.size ? ` · Size ${l.size.size}` : ""} · {formatINR(l.unitPrice)} each
+                {l.purityLabel}{l.size ? ` · Size ${l.size.size}` : l.selectedSize ? ` · ${l.selectedSize}` : ""} · {formatINR(l.unitPrice)} each
               </p>
               <div className="mt-2 flex items-center gap-3 text-sm">
                 <div className="flex items-center rounded-full border border-gold/40">
@@ -55,7 +55,7 @@ export default function CartPage() {
       </ul>
       <div className="mt-6 ml-auto max-w-sm rounded-xl border border-gold/20 bg-white p-4">
         <div className="flex justify-between text-lg font-semibold"><span>Subtotal</span><span>{formatINR(subtotal)}</span></div>
-        <p className="mt-1 text-xs text-neutral-500">Prices reflect today&apos;s gold and silver rates until you place an order.</p>
+        <p className="mt-1 text-xs text-neutral-500">Includes making charges and 3% GST. Prices reflect today&apos;s gold and silver rates until you place an order.</p>
         <Link href="/checkout" className="mt-4 block w-full rounded-full bg-maroon py-3 text-center font-medium text-white hover:bg-maroon/90">
           Proceed to checkout
         </Link>

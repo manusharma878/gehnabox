@@ -10,7 +10,7 @@ import { RatesAdmin } from "@/components/admin/RatesAdmin";
 const TABS = [
   { id: "products", label: "Products & stock" },
   { id: "orders", label: "Orders" },
-  { id: "rates", label: "Metal rates" },
+  { id: "rates", label: "Live metal rates" },
 ] as const;
 
 export default function AdminPage() {

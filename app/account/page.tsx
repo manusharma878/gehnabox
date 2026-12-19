@@ -16,7 +16,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!user) return;
-    getSupabase().from("orders").select("*").eq("user_id", user.id).order("created_at", { ascending: false })
+    getSupabase().from("orders").select("*").eq("user_id", user.id).neq("status", "pending").order("created_at", { ascending: false })
       .then(({ data }) => setOrders(data ?? []));
   }, [user]);
 
