@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { PRODUCT_ART } from "@/lib/product-art";
+import { artKind } from "@/lib/product-art-svg";
 import { allowedPurities, computeProductPrice, toRateTable, type RateTable } from "@/lib/pricing";
 import type { Category, Metal, Occasion, Product, RingSize } from "@/lib/database.types";
 
@@ -50,12 +51,18 @@ export const CATEGORY_IMAGE: Record<string, string> = {
 };
 
 /**
- * Every seeded product has its own artwork (public/jewellery/<slug>.svg, see scripts/generate-art.mjs), so no two
- * cards share a picture. Products added later use their own `image`; flat placeholders show the category photo.
+ * Every product gets its OWN picture, so no two cards ever share one:
+ *  1. seeded products -> public/jewellery/<slug>.svg (scripts/generate-art.mjs)
+ *  2. a photo someone uploaded for the product (anything that isn't a flat placeholder or a seed stock URL)
+ *  3. otherwise a drawing generated from the product's slug, metal and type (/jewellery-art/...).
  */
-export const productImage = (p: Pick<Product, "slug" | "image" | "shop_category" | "category">): string =>
-  PRODUCT_ART.has(p.slug) ? `/jewellery/${p.slug}.svg`
-    : p.image.startsWith("/placeholders/") ? CATEGORY_IMAGE[categoryOf(p)] ?? p.image : p.image;
+export const productImage = (p: Pick<Product, "slug" | "name" | "metal" | "image" | "shop_category" | "category">): string => {
+  if (PRODUCT_ART.has(p.slug)) return `/jewellery/${p.slug}.svg`;
+  const custom = p.image && !p.image.startsWith("/placeholders/") && !/images\.unsplash\.com/.test(p.image);
+  if (custom) return p.image;
+  const kind = artKind(`${p.slug} ${p.name} ${categoryOf(p)}`);
+  return `/jewellery-art/${p.metal}/${kind}/${p.slug.toLowerCase().replace(/[^a-z0-9-]/g, "-")}.svg`;
+};
 
 export const FALLBACK_IMAGE: Record<Category, string> = {
   ring: "/placeholders/ring.svg", earring: "/placeholders/earring.svg", necklace: "/placeholders/necklace.svg",
